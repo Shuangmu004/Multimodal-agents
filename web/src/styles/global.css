@@ -1,0 +1,123 @@
+/* 全局基础重置 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  font-family: 'Google Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #1f1f1f;
+  background-color: #ffffff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  /* 严禁添加 max-width / margin: auto / text-align: center */
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  /* 重置全局按钮样式，避免污染组件 */
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  border-radius: 0;
+  outline: none;
+}
+
+button:focus-visible {
+  outline: 2px solid #0085ff;
+  outline-offset: 2px;
+}
+
+/* 美化滚动条 */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c4c7c5;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8e918f;
+}
+
+/* 对话 Markdown：多图横向图带（省纵向空间，接近常见助手产品） */
+.md .msg-img-strip {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 4px 10px;
+  margin: 10px 0 6px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.md .msg-img-strip::-webkit-scrollbar {
+  height: 6px;
+}
+
+.md .msg-img-strip::-webkit-scrollbar-thumb {
+  background: #c5cdd8;
+  border-radius: 999px;
+}
+
+.md .msg-img-tile {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  max-width: min(280px, 78vw);
+}
+
+.md .msg-img-strip .msg-img-inline,
+.md .msg-img-strip img.msg-img-inline {
+  max-width: min(280px, 78vw) !important;
+  width: min(280px, 78vw) !important;
+  height: 200px !important;
+  max-height: 200px !important;
+  object-fit: cover !important;
+  margin: 0 !important;
+  border-radius: 12px !important;
+  display: block !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+/* 图下说明不在对话 UI 展示（后端仍保留 caption 供匹配与视觉鉴真） */
+.md .img-caption {
+  display: none !important;
+}

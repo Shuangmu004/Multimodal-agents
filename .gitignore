@@ -1,0 +1,26 @@
+# Build
+target/
+web/dist/
+web/node_modules/
+
+# Local secrets（勿提交）
+**/application-local.yml
+application-local.properties
+.env
+.env.local
+.env.*.local
+
+# 历史 PDF 测试产物
+test-pdf-output/
+
+# Runtime / IDE
+tmp/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.log
+
+# Playwright / test artifacts
+.playwright-mcp/
+test-results/

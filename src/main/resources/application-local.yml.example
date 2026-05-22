@@ -1,0 +1,24 @@
+# 复制为 application-local.yml 后填写（该文件已被 .gitignore，不会提交）
+# Spring Boot profile=local 时自动加载
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/lin_ai_agent?currentSchema=public
+    username: postgres
+    password: your-password
+  ai:
+    dashscope:
+      api-key: your-dashscope-api-key
+
+tavily:
+  api-key: your-tavily-api-key
+
+amap:
+  key: your-amap-api-key
+
+aliyun:
+  oss:
+    endpoint: https://oss-cn-hangzhou.aliyuncs.com
+    access-key-id: your-access-key-id
+    access-key-secret: your-access-key-secret
+    bucket-name: your-bucket-name
