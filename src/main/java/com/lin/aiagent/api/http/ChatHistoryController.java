@@ -1,6 +1,7 @@
 package com.lin.aiagent.api.http;
 
 import com.lin.aiagent.service.ChatHistoryService;
+import com.lin.aiagent.support.web.ApiResponse;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,19 +15,18 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * 历史会话查询接口（基于双表结构）
+ * 历史会话查询接口（基于双表结构）。CORS 由全局 {@code CorsWebFilter} 统一处理。
  */
 @Slf4j
 @RestController
 @RequestMapping("/chat/history")
-@CrossOrigin(originPatterns = "*")
 @RequiredArgsConstructor
 public class ChatHistoryController {
 
     private final ChatHistoryService chatHistoryService;
 
     @GetMapping("/list")
-    public Mono<List<SessionVO>> listSessions() {
+    public Mono<ApiResponse<List<SessionVO>>> listSessions() {
         return Mono.fromCallable(() -> chatHistoryService.getSessionList().stream()
                         .map(dto -> {
                             SessionVO vo = new SessionVO();
@@ -36,12 +36,14 @@ public class ChatHistoryController {
                             return vo;
                         })
                         .collect(Collectors.toList()))
+                .map(ApiResponse::ok)
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
     @GetMapping("/detail/{sessionId}")
-    public Mono<List<Map<String, Object>>> getDetail(@PathVariable String sessionId) {
+    public Mono<ApiResponse<List<Map<String, Object>>>> getDetail(@PathVariable String sessionId) {
         return Mono.fromCallable(() -> chatHistoryService.getHistoryDetailForApi(sessionId))
+                .map(ApiResponse::ok)
                 .subscribeOn(Schedulers.boundedElastic());
     }
 

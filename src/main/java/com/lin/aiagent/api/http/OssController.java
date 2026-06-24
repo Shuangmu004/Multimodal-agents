@@ -1,9 +1,9 @@
 package com.lin.aiagent.api.http;
 
 import com.lin.aiagent.service.OssService;
+import com.lin.aiagent.support.web.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,20 +25,13 @@ public class OssController {
     private final OssService ossService;
 
     @GetMapping("/presigned-url")
-    public Mono<ResponseEntity<Map<String, String>>> getPresignedUrl(
+    public Mono<ApiResponse<Map<String, String>>> getPresignedUrl(
             @RequestParam(defaultValue = "image.jpg") String fileName) {
         return Mono.fromCallable(() -> {
-                    try {
-                        OssService.OssPresignedResult result = ossService.generatePresignedUrl(fileName);
-                        return ResponseEntity.ok(Map.of(
-                                "uploadUrl", result.uploadUrl(),
-                                "accessUrl", result.accessUrl()
-                        ));
-                    } catch (Exception e) {
-                        log.error("[OSS] getPresignedUrl failed for fileName={}: {}", fileName, e.getMessage());
-                        return ResponseEntity.internalServerError()
-                                .body(Map.of("error", "获取上传地址失败: " + e.getMessage()));
-                    }
+                    OssService.OssPresignedResult result = ossService.generatePresignedUrl(fileName);
+                    return ApiResponse.ok(Map.of(
+                            "uploadUrl", result.uploadUrl(),
+                            "accessUrl", result.accessUrl()));
                 })
                 .subscribeOn(Schedulers.boundedElastic());
     }

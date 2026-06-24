@@ -3,6 +3,7 @@ package com.lin.aiagent.infrastructure.memory;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
+import lombok.extern.slf4j.Slf4j;
 import org.objenesis.strategy.StdInstantiatorStrategy;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -20,6 +21,7 @@ import java.util.List;
 /**
  * 基于文件持久化的对话记忆
  */
+@Slf4j
 public class FileBasedChatMemory implements ChatMemory {
 
     private final String BASE_DIR;
@@ -90,7 +92,7 @@ public class FileBasedChatMemory implements ChatMemory {
             try (Input input = new Input(new FileInputStream(file))) {
                 messages = kryo.readObject(input, ArrayList.class);
             } catch (IOException e) {
-                e.printStackTrace();
+                log.error("[FileBasedChatMemory] 读取会话失败, conversationId={}", conversationId, e);
             }
         }
         return messages;
@@ -101,7 +103,7 @@ public class FileBasedChatMemory implements ChatMemory {
         try (Output output = new Output(new FileOutputStream(file))) {
             kryo.writeObject(output, messages);
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("[FileBasedChatMemory] 保存会话失败, conversationId={}", conversationId, e);
         }
     }
 

@@ -6,11 +6,11 @@ import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -21,11 +21,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * 文件下载接口：将 tmp/ 目录下的文件暴露给前端下载
+ * 文件下载接口：将 tmp/ 目录下的文件暴露给前端下载。CORS 由全局 {@code CorsWebFilter} 统一处理；
+ * 错误（非法路径 / 文件不存在）以 {@link ResponseStatusException} 抛出，交由全局异常处理器统一封装。
  */
 @RestController
 @RequestMapping("/files")
-@CrossOrigin(originPatterns = "*")
 public class FileController {
 
     @GetMapping("/download")
@@ -34,12 +34,10 @@ public class FileController {
                 .subscribeOn(Schedulers.boundedElastic())
                 .flatMap(file -> {
                     if (file == null) {
-                        exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
-                        return exchange.getResponse().setComplete();
+                        return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN, "非法的文件路径"));
                     }
                     if (!file.exists() || !file.isFile()) {
-                        exchange.getResponse().setStatusCode(HttpStatus.NOT_FOUND);
-                        return exchange.getResponse().setComplete();
+                        return Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "文件不存在"));
                     }
                     var response = exchange.getResponse();
                     response.setStatusCode(HttpStatus.OK);

@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
@@ -26,13 +25,14 @@ public class AmapPlacesSearchTool {
     private static final Pattern CHAIN_POI = Pattern.compile(
             "(麦当劳|肯德基|星巴克|必胜客|汉堡王|海底捞|瑞幸|喜茶|奈雪|蜜雪冰城|塔斯汀|沙县小吃|兰州拉面)");
 
-    @Value("${amap.key}")
-    private String apiKey;
-
-    @Autowired
-    private ObjectMapper objectMapper;
-
+    private final String apiKey;
+    private final ObjectMapper objectMapper;
     private final RestTemplate restTemplate = new RestTemplate();
+
+    public AmapPlacesSearchTool(@Value("${amap.key}") String apiKey, ObjectMapper objectMapper) {
+        this.apiKey = apiKey;
+        this.objectMapper = objectMapper;
+    }
 
     /**
      * 编排层「地图问答」专用：先锚定地标（如某校区）再周边搜 POI，并带城市限定，避免同名店跨城串结果。

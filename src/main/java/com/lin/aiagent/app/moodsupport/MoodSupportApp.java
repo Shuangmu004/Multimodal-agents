@@ -60,6 +60,9 @@ public class MoodSupportApp {
     /**
      * 初始化 ChatClient
      *
+     * <p>说明：本类的 @Resource 字段注入改造（统一构造器注入）涉及 {@code ToolCallback[] allTools} 命名数组 Bean
+     * 与多个同类型 {@code VectorStore} 的解析语义，需本地构建验证，留待后续 change 处理。
+     *
      * @param dashscopeChatModel 模型
      */
     public MoodSupportApp(ChatModel dashscopeChatModel) {
@@ -88,7 +91,7 @@ public class MoodSupportApp {
                 .chatResponse();
         String content = chatResponse.getResult().getOutput().getText();
         persistConversation(chatId, message, content);
-        log.info("content: {}", content);
+        log.debug("[MoodSupportApp] doChat content: {}", content);
         return content;
     }
 
@@ -142,7 +145,7 @@ public class MoodSupportApp {
                 .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))
                 .call()
                 .entity(MoodSupportReport.class);
-        log.info("moodSupportReport: {}", moodSupportReport);
+        log.debug("[MoodSupportApp] moodSupportReport: {}", moodSupportReport);
         return moodSupportReport;
     }
 
@@ -181,7 +184,7 @@ public class MoodSupportApp {
                 .call()
                 .chatResponse();
         String content = chatResponse.getResult().getOutput().getText();
-        log.info("content: {}", content);
+        log.debug("[MoodSupportApp] doChatWithRag content: {}", content);
         return content;
     }
 
@@ -201,7 +204,7 @@ public class MoodSupportApp {
                 .call()
                 .chatResponse();
         String content = chatResponse.getResult().getOutput().getText();
-        log.info("content: {}", content);
+        log.debug("[MoodSupportApp] doChatWithTools content: {}", content);
         return content;
     }
 
@@ -221,7 +224,7 @@ public class MoodSupportApp {
                 .call()
                 .chatResponse();
         String content = chatResponse.getResult().getOutput().getText();
-        log.info("content: {}", content);
+        log.debug("[MoodSupportApp] doChatWithMcp content: {}", content);
         return content;
     }
 }

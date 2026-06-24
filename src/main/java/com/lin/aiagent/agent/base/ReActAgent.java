@@ -47,7 +47,7 @@ public abstract class ReActAgent extends BaseAgent {
             setFinalAnswer(true);
             return actResult;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("[ReActAgent] 步骤执行失败", e);
             setState(com.lin.aiagent.agent.model.AgentState.FINISHED);
             return "步骤执行失败：" + e.getMessage();
         }

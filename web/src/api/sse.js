@@ -27,6 +27,21 @@ export const connectSSE = (url, params, onMessage, onError) => {
     if (onMessage) onMessage(event.data)
   }
 
+  // 后端约定的统一错误事件：event: error, data: {"code":..,"message":..}
+  eventSource.addEventListener('error', event => {
+    if (!event || event.data === undefined) return
+    let message = '服务异常，请稍后再试'
+    try {
+      const parsed = JSON.parse(event.data)
+      message = parsed.message || message
+    } catch (_) {
+      message = event.data || message
+    }
+    if (onError) onError({ type: 'sse_business_error', message, url: fullUrl })
+    eventSource.__closeReason = 'business_error'
+    eventSource.close()
+  })
+
   eventSource.onerror = error => {
     const payload = {
       type: 'sse_error',

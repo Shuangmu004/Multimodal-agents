@@ -5,7 +5,8 @@ import com.lin.aiagent.agent.impl.LinManus;
 import com.lin.aiagent.app.moodsupport.MoodSupportApp;
 import com.lin.aiagent.service.DirectVisionService;
 import com.lin.aiagent.support.LinAgentConstants;
-import jakarta.annotation.Resource;
+import com.lin.aiagent.support.web.ApiCode;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
@@ -24,19 +25,13 @@ import java.nio.charset.StandardCharsets;
 @RestController
 @RequestMapping("/ai")
 @Slf4j
+@RequiredArgsConstructor
 public class AiController {
 
-    @Resource
-    private MoodSupportApp moodSupportApp;
-
-    @Resource
-    private ObjectProvider<LinManus> linManusProvider;
-
-    @Resource
-    private ObjectProvider<SystemOperatorAgent> systemOperatorAgentProvider;
-
-    @Resource
-    private DirectVisionService directVisionService;
+    private final MoodSupportApp moodSupportApp;
+    private final ObjectProvider<LinManus> linManusProvider;
+    private final ObjectProvider<SystemOperatorAgent> systemOperatorAgentProvider;
+    private final DirectVisionService directVisionService;
 
     @GetMapping("/xinqing/chat/sync")
     public String doChatWithXinQingSync(String message, String chatId) {
@@ -51,15 +46,15 @@ public class AiController {
     @GetMapping(value = "/xinqing/chat/server_sent_event", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> doChatWithXinQingServerSentEvent(String message, String chatId) {
         return moodSupportApp.doChatByStream(message, chatId)
-                .map(chunk -> ServerSentEvent.<String>builder()
-                        .data(chunk)
-                        .build());
+                .map(chunk -> ServerSentEvent.<String>builder().data(chunk).build())
+                .onErrorResume(this::toErrorEvent);
     }
 
     @GetMapping(value = "/xinqing/chat/sse_emitter", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> doChatWithXinQingServerSseEmitter(String message, String chatId) {
         return moodSupportApp.doChatByStream(message, chatId)
-                .map(chunk -> ServerSentEvent.<String>builder().data(chunk).build());
+                .map(chunk -> ServerSentEvent.<String>builder().data(chunk).build())
+                .onErrorResume(this::toErrorEvent);
     }
 
     /**
@@ -104,7 +99,8 @@ public class AiController {
         if (imageUrlPresent && shouldRouteToDirectVision(normalizedMessage)) {
             log.info("[VisionRoute] conversationId={} imageUrlPresent=true route=direct_vision reason=upload_and_recognition_query",
                     chatId);
-            return directVisionService.runDirectVision(normalizedMessage, imageUrl, chatId, effectiveUserId);
+            return directVisionService.runDirectVision(normalizedMessage, imageUrl, chatId, effectiveUserId)
+                    .onErrorResume(this::toErrorEvent);
         }
 
         log.info("[VisionRoute] conversationId={} imageUrlPresent={} route=tool_chain reason=default",
@@ -124,7 +120,8 @@ public class AiController {
             agent.setImageUrl(imageUrl);
         }
 
-        return agent.runStream(normalizedMessage, effectiveUserId);
+        return agent.runStream(normalizedMessage, effectiveUserId)
+                .onErrorResume(this::toErrorEvent);
     }
 
     @GetMapping(value = "/operator/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -133,7 +130,18 @@ public class AiController {
         String effectiveUserId = resolveEffectiveUserId(null, chatId, xUserIdHeader);
         SystemOperatorAgent agent = systemOperatorAgentProvider.getObject();
         agent.setConversationId(chatId);
-        return agent.runStream(message, effectiveUserId);
+        return agent.runStream(message, effectiveUserId)
+                .onErrorResume(this::toErrorEvent);
+    }
+
+    /**
+     * 流式接口统一错误事件：以名为 {@code error} 的 SSE 事件发送 {@code {"code":..,"message":..}}，
+     * 供前端一致解析，而非静默断流。
+     */
+    private Flux<ServerSentEvent<String>> toErrorEvent(Throwable e) {
+        log.error("[AiController] streaming error", e);
+        String payload = "{\"code\":" + ApiCode.INTERNAL_ERROR + ",\"message\":\"服务异常，请稍后再试\"}";
+        return Flux.just(ServerSentEvent.<String>builder().event("error").data(payload).build());
     }
 
     private String resolveEffectiveUserId(String userIdParam, String chatId, String xUserIdHeader) {

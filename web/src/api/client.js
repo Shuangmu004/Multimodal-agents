@@ -28,7 +28,17 @@ request.interceptors.request.use(config => {
 })
 
 request.interceptors.response.use(
-  response => response,
+  response => {
+    // 统一返回封装 ApiResponse<T> = { code, message, data }：自动解包，使业务代码继续读取 res.data
+    const body = response.data
+    if (body && typeof body === 'object' && 'code' in body && 'data' in body) {
+      if (body.code !== 0) {
+        return Promise.reject(new Error(body.message || `业务错误（code ${body.code}）`))
+      }
+      response.data = body.data
+    }
+    return response
+  },
   error => {
     if (error.response) {
       const { status, data } = error.response
